@@ -28,7 +28,7 @@ DeepSeek Harness `>=0.3.0-rc.3 <0.4.0-0`, Node.js `^24.22.3 || >=26.13.1`.
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # pinned GitHub tag (lib/ is committed, no build step needed)
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.2
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.3
 ```
 
 Restart DSH and refresh the Web page. Rules are stored in the browser's `localStorage`; no network access is needed and nothing is written outside the DSH profile.
@@ -76,12 +76,12 @@ Open **Settings → 会话图标 / Session icons**. Each custom rule has:
 
 | Field | Meaning |
 |---|---|
-| 提供方 / Provider | Provider route glob (`deepseek`, `opencode*`, `magpie-?`). Empty matches every provider. |
-| 模型 / Model | Model id glob (`deepseek-*`, `gpt-?`). Empty matches every model. |
+| 提供方 / Provider | Provider route id or the provider name shown in the model picker, as a glob (`deepseek`, `opencode*`, `magpie-?`). Empty matches every provider. |
+| 模型 / Model | Model id or the model name shown in the model picker, as a glob (`deepseek-*`, `gpt-?`, `DS-4.1F-Official`). Empty matches every model. |
 | 图标 / Icon | `自动` keeps the built-in provider/model mark; the other options replace it with any of the 23 bundled brand marks or an uploaded SVG. |
 | 颜色 / Color | Tint the icon with any hex color, or keep the icon's original colors. |
 
-Rules are evaluated top to bottom and the first match wins; use the up/down buttons to reorder. A rule that only sets a color tints the automatic badge, including every layer of a composite gateway badge. A rule that sets an icon replaces the badge with that single icon (the model corner layer is not drawn). Leaving both patterns empty makes a global fallback rule.
+Rules are evaluated top to bottom and the first match wins; use the up/down buttons to reorder. Both fields match the route/model id **and** the human-readable name from the official model catalog, so copying a name from the model picker works. The inputs also offer the configured providers and models as suggestions. A rule that only sets a color tints the automatic badge, including every layer of a composite gateway badge. A rule that sets an icon replaces the badge with that single icon (the model corner layer is not drawn). Leaving both patterns empty makes a global fallback rule.
 
 Uploaded SVGs are parsed and sanitized in the browser before they are stored: scripts, event handlers, embedded HTML, `href`/`xlink:href` references outside the document and `url(...)` references outside the document are removed, and the file must be valid SVG no larger than 32 KB. The chosen color is applied as a CSS mask, so hard-coded, gradient and `currentColor` brand marks all tint correctly. Icons without a color follow the host theme.
 

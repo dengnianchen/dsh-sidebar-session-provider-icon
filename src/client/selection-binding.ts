@@ -28,10 +28,16 @@
  * @module dsh-sidebar-session-provider-icon/client/selection-binding
  */
 import type { ProviderProjection } from '../types.ts'
+import type { CatalogProviderGroup, CatalogSnapshot } from './catalog.js'
+
+/** The selector store snapshot this module reads. */
+export interface SelectionSnapshot extends CatalogSnapshot {
+  readonly current: ProviderProjection | null
+}
 
 /** Minimal selector-store shape used by the observation lifecycle. */
 export interface SelectionStore {
-  getSnapshot(): { current: ProviderProjection | null }
+  getSnapshot(): SelectionSnapshot
   subscribe(listener: () => void): () => void
 }
 
@@ -52,6 +58,8 @@ export interface ObservationDeps {
   resolve(sessionId: string): SelectionDirectory
   /** sessionId → live observation; the map `providerBySession` consumes. */
   observed: Map<string, ProviderProjection>
+  /** Catalog groups from the same directory store, shared by every session. */
+  catalog?(groups: readonly CatalogProviderGroup[] | undefined): void
   /** Schedule one badge reconcile. */
   reconcile(): void
 }
@@ -120,7 +128,9 @@ export class SelectionObservation {
   }
 
   private publishValue(sessionId: string, store: SelectionStore): void {
-    const current = store.getSnapshot().current
+    const snapshot = store.getSnapshot()
+    this.deps.catalog?.(snapshot.groups)
+    const current = snapshot.current
     if (current === null) this.deps.observed.delete(sessionId)
     else this.deps.observed.set(sessionId, { provider: current.provider, model: current.model })
     this.deps.reconcile()

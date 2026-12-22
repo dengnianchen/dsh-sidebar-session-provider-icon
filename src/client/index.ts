@@ -38,6 +38,7 @@ import {
   type AppearanceRule,
 } from './appearance.js'
 import { SettingsPage, NS, en, zh } from './settings.js'
+import { aliasesFromCatalog, type CatalogProviderGroup } from './catalog.js'
 
 export const inject = ['sessions', 'modelDirectories', 'slots', 'locale']
 
@@ -81,6 +82,7 @@ function reconcileList(
   ctx: ClientContext,
   selected: ReadonlyMap<string, ProviderProjection>,
   appearance: AppearanceConfig,
+  catalogGroups: readonly CatalogProviderGroup[],
 ): void {
   const list = ctx.sessions.list.getSnapshot()
   const bySession = providerBySession(list, selected)
@@ -100,7 +102,8 @@ function reconcileList(
         removeBadge(row)
         continue
       }
-      const rule: AppearanceRule | undefined = resolveAppearance(projection.provider, projection.model, appearance)
+      const aliases = aliasesFromCatalog(projection.provider, projection.model, catalogGroups)
+      const rule: AppearanceRule | undefined = resolveAppearance(projection.provider, projection.model, appearance, aliases)
       const signature = ruleSignature(rule)
       const existing = badgeOf(row)
       if (existing !== null) {
@@ -128,13 +131,28 @@ function reconcileList(
   }
 }
 
+/** Load the shared catalog through a live session directory for Settings suggestions. */
+async function loadCatalogGroups(ctx: ClientContext): Promise<readonly CatalogProviderGroup[]> {
+  const list = ctx.sessions.list.getSnapshot()
+  const id = mainSessionId(list) ?? list.ids[0]
+  if (id === undefined) return []
+  try {
+    const directory = ctx.modelDirectories.directoryFor(id as SessionId)
+    await directory.load()
+    return directory.store.getSnapshot().groups ?? []
+  } catch {
+    return []
+  }
+}
+
 export function apply(ctx: ClientContext): void {
   const observed = new Set<Node>()
   const selected = new Map<string, ProviderProjection>()
   let observer: MutationObserver | null = null
   let appearance: AppearanceConfig = loadAppearance()
+  let catalogGroups: readonly CatalogProviderGroup[] = []
 
-  const reconcile = scheduleReconcile(() => reconcileList(ctx, selected, appearance))
+  const reconcile = scheduleReconcile(() => reconcileList(ctx, selected, appearance, catalogGroups))
   // The observation owns "which session's selector are we watching, and is that
   // value still the session's current one". It re-resolves the store on every
   // signal (client session generations replace it) and drops an observation it
@@ -146,6 +164,9 @@ export function apply(ctx: ClientContext): void {
     // without minting brands; the official face takes a branded SessionId.
     resolve: (sessionId) => ctx.modelDirectories.directoryFor(sessionId as SessionId),
     observed: selected,
+    catalog: (groups) => {
+      if (groups !== undefined) catalogGroups = groups
+    },
     reconcile,
   })
   const syncObservation = (): void => {
@@ -190,5 +211,6 @@ export function apply(ctx: ClientContext): void {
     order: SETTINGS_ORDER,
     locale: NS,
     label: () => t('nav'),
+    inject: () => ({ catalog: () => loadCatalogGroups(ctx) }),
   }, SettingsPage))
 }

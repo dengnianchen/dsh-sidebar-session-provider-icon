@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.3 — 2026-12-22
+
+- Match appearance rules against both the raw provider/model ids and the human-readable provider/model names from the official model catalog. A rule copied from the model picker (for example `DS-4.1F-Official`) now applies to the sessions that use that model.
+- Settings suggestions: provider/model inputs list configured providers and models from the catalog via datalists.
+- Added catalog alias tests and README notes.
+
 ## 0.1.0-alpha.2 — 2026-12-22
 
 - Remove `prepare`/`prepack` lifecycle scripts: `lib/` is committed, so GitHub tag installation no longer needs to run build scripts (and avoids pnpm `allowBuilds` prompts).

@@ -30,7 +30,7 @@ DeepSeek Harness（DSH）的侧边栏里每个会话行看起来都一样，不�
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # 固定 GitHub tag 安装（仓库已提交 lib/，无需构建）
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.2
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.3
 ```
 
 重启 DSH 并刷新 Web 页面。规则保存在当前浏览器的 `localStorage`；不访问网络，除安装它的 DSH profile 外不写任何文件。
@@ -78,12 +78,12 @@ dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-ic
 
 | 字段 | 含义 |
 |---|---|
-| 提供方 | provider route 通配符（`deepseek`、`opencode*`、`magpie-?`）；留空匹配任意提供方。 |
-| 模型 | model id 通配符（`deepseek-*`、`gpt-?`）；留空匹配任意模型。 |
+| 提供方 | provider route ID 或模型选择器里显示的提供方名称，写成通配符（`deepseek`、`opencode*`、`magpie-?`）；留空匹配任意提供方。 |
+| 模型 | model ID 或模型选择器里显示的模型名称，写成通配符（`deepseek-*`、`gpt-?`、`DS-4.1F-Official`）；留空匹配任意模型。 |
 | 图标 | `自动` 保留内置的品牌识别结果；其余选项可换成 23 个内置品牌图标之一，或上传自己的 SVG。 |
 | 颜色 | 用任意十六进制颜色给图标着色，或保留图标原色。 |
 
-规则自上而下匹配，先命中先用，可用上移 / 下移按钮调整顺序。只设置颜色的规则会给自动徽标着色，复合网关徽标的每一层也会一起着色；设置图标的规则会用这枚图标替换整个徽标（不再叠加右下角的模型小图标）。提供方和模型都留空即成为全局兜底规则。
+规则自上而下匹配，先命中先用，可用上移 / 下移按钮调整顺序。提供方和模型同时匹配路由 ID 与官方模型目录里的显示名称，所以直接复制模型选择器里的名称也能生效；输入框还会给出已配置的提供方和模型建议。只设置颜色的规则会给自动徽标着色，复合网关徽标的每一层也会一起着色；设置图标的规则会用这枚图标替换整个徽标（不再叠加右下角的模型小图标）。提供方和模型都留空即成为全局兜底规则。
 
 上传的 SVG 会先在浏览器里解析、清洗再保存：脚本、事件属性、内嵌 HTML、指向文档外的 `href`/`xlink:href` 以及指向文档外的 `url(...)` 都会被移除，文件必须是有效 SVG 且不超过 32 KB。颜色通过 CSS mask 应用，所以硬编码颜色、渐变和 `currentColor` 品牌图标都能正确着色；未设置颜色时图标跟随宿主主题。
 

@@ -19,13 +19,14 @@ import {
   type IconChoice,
 } from './appearance.js'
 import { BRAND_KEYS, BRAND_LABELS, badgeInnerHTML, type BrandKey } from './logos.js'
+import { catalogSuggestions, type CatalogProviderGroup } from './catalog.js'
 
 /** Locale namespace used by the settings section. */
 export const NS = 'sidebar-session-provider-icon'
 
 export const zh: Record<string, string> = {
   nav: '会话图标',
-  intro: '按提供方或模型匹配，为侧栏会话徽标指定图标与颜色。规则自上而下匹配，先命中先用；提供方和模型都留空时匹配所有会话。',
+  intro: '按提供方或模型匹配，为侧栏会话徽标指定图标与颜色。提供方和模型可填路由 ID 或模型选择器里显示的名称，支持 * 通配；规则自上而下匹配，先命中先用；都留空时匹配所有会话。',
   add: '新增规则',
   empty: '还没有自定义规则，所有会话继续使用自动识别的品牌图标。',
   provider: '提供方',
@@ -57,7 +58,7 @@ export const zh: Record<string, string> = {
 
 export const en: Record<string, string> = {
   nav: 'Session icons',
-  intro: 'Override the sidebar badge icon and color by provider or model. Rules match top to bottom, first hit wins; leaving both provider and model empty matches every session.',
+  intro: 'Override the sidebar badge icon and color by provider or model. Match either the route id or the name shown in the model picker; * is a wildcard. Rules match top to bottom, first hit wins; leaving both provider and model empty matches every session.',
   add: 'Add rule',
   empty: 'No custom rules yet. Every session keeps the automatically recognized brand icon.',
   provider: 'Provider',
@@ -122,6 +123,8 @@ const CSS = `
 export interface SettingsPageProps {
   /** Locale-bound translator supplied by the settings slot. */
   t?: (key: string) => string
+  /** Loads the shared model catalog for provider/model suggestions. */
+  catalog?: () => Promise<readonly CatalogProviderGroup[]>
 }
 
 const h = React.createElement
@@ -137,12 +140,25 @@ function iconValueOf(icon: IconChoice): string {
 }
 
 /** Appearance rule editor rendered in the host Settings shell. */
-export function SettingsPage({ t }: SettingsPageProps): React.ReactElement {
+export function SettingsPage({ t, catalog }: SettingsPageProps): React.ReactElement {
   const tr = typeof t === 'function' ? t : fallbackT
   const [config, setConfig] = React.useState<AppearanceConfig>(() => loadAppearance())
   const [error, setError] = React.useState<string | null>(null)
+  const [suggestions, setSuggestions] = React.useState<ReturnType<typeof catalogSuggestions>>({ providers: [], models: [] })
 
   React.useEffect(() => subscribeAppearance(setConfig), [])
+
+  React.useEffect(() => {
+    let alive = true
+    if (typeof catalog === 'function') {
+      Promise.resolve(catalog())
+        .then((groups) => { if (alive) setSuggestions(catalogSuggestions(groups ?? [])) })
+        .catch(() => undefined)
+    }
+    return () => { alive = false }
+    // Load once when the page opens; the catalog is shared and rarely changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const mutate = (mutator: (rules: AppearanceRule[]) => AppearanceRule[]): void => {
     const current = loadAppearance()
@@ -260,6 +276,7 @@ export function SettingsPage({ t }: SettingsPageProps): React.ReactElement {
             type: 'text',
             spellCheck: false,
             autoComplete: 'off',
+            list: 'dspi-provider-list',
             placeholder: tr('providerPh'),
             value: rule.provider,
             onChange: (event: React.ChangeEvent<HTMLInputElement>) => patchRule(rule.id, { provider: event.target.value }),
@@ -274,6 +291,7 @@ export function SettingsPage({ t }: SettingsPageProps): React.ReactElement {
             type: 'text',
             spellCheck: false,
             autoComplete: 'off',
+            list: 'dspi-model-list',
             placeholder: tr('modelPh'),
             value: rule.model,
             onChange: (event: React.ChangeEvent<HTMLInputElement>) => patchRule(rule.id, { model: event.target.value }),
@@ -344,6 +362,10 @@ export function SettingsPage({ t }: SettingsPageProps): React.ReactElement {
 
   return h(React.Fragment, null,
     h('style', { key: 'style' }, CSS),
+    h('datalist', { id: 'dspi-provider-list', key: 'provider-list' },
+      suggestions.providers.map((item) => h('option', { key: item.value, value: item.value, label: item.label }))),
+    h('datalist', { id: 'dspi-model-list', key: 'model-list' },
+      suggestions.models.map((item) => h('option', { key: item.value, value: item.value, label: item.label }))),
     h('div', { className: 'dspi-page', key: 'page' }, [
       h('div', { className: 'dspi-intro', key: 'intro' }, tr('intro')),
       h('div', { className: 'dspi-actions', key: 'actions' }, [
