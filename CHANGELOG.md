@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.2 — 2026-12-22
+
+- Remove `prepare`/`prepack` lifecycle scripts: `lib/` is committed, so GitHub tag installation no longer needs to run build scripts (and avoids pnpm `allowBuilds` prompts).
+
 ## 0.1.0-alpha.1 — 2026-12-22
 
 - Fork of `prgrmrwy/dsh-sidebar-session-provider-icon` at upstream `0.2.0`, republished as `@dyapple/dsh-sidebar-session-provider-icon`.
