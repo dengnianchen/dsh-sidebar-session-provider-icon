@@ -4,6 +4,8 @@
 
 English · [简体中文](README.zh.md)
 
+> **Fork addition:** this repository is a fork of [prgrmrwy/dsh-sidebar-session-provider-icon](https://github.com/prgrmrwy/dsh-sidebar-session-provider-icon). It adds user-configurable icon and color overrides per provider/model. The package name is `@dyapple/dsh-sidebar-session-provider-icon`; remove the original plugin before installing this fork (both register the same `provider` projection key).
+
 ![Sidebar: each session row shows the logo of its selected provider and model, in light and dark theme — Claude, GPT, Grok, Gemini, OpenCode with GLM, and Magpie via Trae to DeepSeek](docs/overview.en.png)
 
 *Synthetic English sidebar illustration, light theme on the left and dark theme on the right with the same rows: single vendor marks for Claude, GPT, Grok and Gemini, an aggregator route mark for OpenCode with the GLM vendor corner, and the composite badge for Magpie behind a gateway — Trae in the bottom-left transit corner, DeepSeek in the bottom-right vendor corner. `currentColor` marks follow the theme while Gemini, GLM and DeepSeek keep their brand color in both. It renders an isolated DSH instance that has no model credentials, so badges and rows come from the plugin's own output rather than a recorded live session.*
@@ -19,17 +21,17 @@ In the DeepSeek Harness (DSH) sidebar every session row looks alike, so you cann
 
 ## Install
 
-DeepSeek Harness `0.2.0-rc.2`, Node.js `>=22.19`.
+DeepSeek Harness `>=0.3.0-rc.3 <0.4.0-0`, Node.js `^24.22.3 || >=26.13.1`.
 
 ```sh
-# from npm — prebuilt, no build approval
-dsh plugin --profile web add dsh-sidebar-session-provider-icon
+# remove the upstream package first
+dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
-# or straight from source — builds locally, approve the build when dsh asks
-dsh plugin --profile web add prgrmrwy/dsh-sidebar-session-provider-icon
+# pinned GitHub tag (lib/ is committed, no build step needed)
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.1
 ```
 
-Restart DSH and refresh the Web page. Nothing else is needed: no configuration, no network access, and no files written outside the DSH profile that installs it.
+Restart DSH and refresh the Web page. Rules are stored in the browser's `localStorage`; no network access is needed and nothing is written outside the DSH profile.
 
 
 ## How it behaves
@@ -68,9 +70,26 @@ Brand resolution has two independent dimensions: the provider route picks the **
 
 The badge content is derived only from `(provider, model)`; `index.ts` rebuilds a badge only when those values or the tooltip change.
 
+## Custom icons and colors
+
+Open **Settings → 会话图标 / Session icons**. Each custom rule has:
+
+| Field | Meaning |
+|---|---|
+| 提供方 / Provider | Provider route glob (`deepseek`, `opencode*`, `magpie-?`). Empty matches every provider. |
+| 模型 / Model | Model id glob (`deepseek-*`, `gpt-?`). Empty matches every model. |
+| 图标 / Icon | `自动` keeps the built-in provider/model mark; the other options replace it with any of the 23 bundled brand marks or an uploaded SVG. |
+| 颜色 / Color | Tint the icon with any hex color, or keep the icon's original colors. |
+
+Rules are evaluated top to bottom and the first match wins; use the up/down buttons to reorder. A rule that only sets a color tints the automatic badge, including every layer of a composite gateway badge. A rule that sets an icon replaces the badge with that single icon (the model corner layer is not drawn). Leaving both patterns empty makes a global fallback rule.
+
+Uploaded SVGs are parsed and sanitized in the browser before they are stored: scripts, event handlers, embedded HTML, `href`/`xlink:href` references outside the document and `url(...)` references outside the document are removed, and the file must be valid SVG no larger than 32 KB. The chosen color is applied as a CSS mask, so hard-coded, gradient and `currentColor` brand marks all tint correctly. Icons without a color follow the host theme.
+
+Changes apply immediately and are persisted in the current browser under `dsh-sidebar-provider-icon:appearance:v1`; the `storage` event synchronizes other tabs of the same origin. Rules do not sync across browsers or devices. The appearance rules are deliberately not part of the plugin row config, so an upgrade never overwrites them.
+
 ## Configuration
 
-None. The plugin row carries no `config` fields and the package reads no environment variables.
+The plugin row carries no `config` fields and the package reads no environment variables. Custom appearance rules are edited in Settings and stored in browser `localStorage` (see above).
 
 ## Provider / model → icon
 
@@ -127,7 +146,7 @@ To add a brand: put the SVG in `src/client/assets/`, record source, pin, license
 
 ## Development
 
-`lib/` is a gitignored build artifact. In a standalone checkout:
+`lib/` is committed in this fork so GitHub tag installs work without a local build. After changing `src/`, rebuild it and commit the result:
 
 ```sh
 npm install
@@ -136,20 +155,18 @@ npm test
 npm run build
 ```
 
-In the ohmydsh monorepo this package is a workspace member: install once at the repository root and add `--workspace dsh-sidebar-session-provider-icon` to the last three commands. `dsh build` / sync also builds `lib/` on demand before installing the local package; refresh the Web page to pick up a new client bundle.
-
 Under vitest, small SVGs are inlined as data URLs with attribute quotes rewritten to `'`. Any regex that rewrites SVG attributes must accept both `"` and `'`.
 
 ## Removal
 
 ```sh
-dsh plugin --profile web remove dsh-sidebar-session-provider-icon
+dsh plugin --profile web remove @dyapple/dsh-sidebar-session-provider-icon
 ```
 
-Restart DSH and refresh the page; the badges disappear. The plugin keeps no settings or files of its own.
+Restart DSH and refresh the page; the badges disappear. Clear the browser's site storage to delete the saved appearance rules.
 
 ## Source, license and contributing
 
-This plugin is developed in [ohmydsh](https://github.com/prgrmrwy/ohmydsh) (`packages/sidebar-session-provider-icon`); this repository is its release mirror, published to npm and GitHub Releases automatically. Current behavior is specified in [`openspec/specs/sidebar-session-provider-icon`](https://github.com/prgrmrwy/ohmydsh/blob/main/openspec/specs/sidebar-session-provider-icon/spec.md); design history lives in the archived changes [`sidebar-session-provider-icon`](https://github.com/prgrmrwy/ohmydsh/tree/main/openspec/changes/archive/2026-08-21-sidebar-session-provider-icon) and [`sidebar-provider-icon-composite-model-badge`](https://github.com/prgrmrwy/ohmydsh/tree/main/openspec/changes/archive/2026-10-10-sidebar-provider-icon-composite-model-badge).
+The upstream plugin is developed in [ohmydsh](https://github.com/prgrmrwy/ohmydsh) (`packages/sidebar-session-provider-icon`); this repository is a fork maintained at [dengnianchen/dsh-sidebar-session-provider-icon](https://github.com/dengnianchen/dsh-sidebar-session-provider-icon) with the custom appearance editor added. Upstream behavior is specified in [`openspec/specs/sidebar-session-provider-icon`](https://github.com/prgrmrwy/ohmydsh/blob/main/openspec/specs/sidebar-session-provider-icon/spec.md); design history lives in the archived changes [`sidebar-session-provider-icon`](https://github.com/prgrmrwy/ohmydsh/tree/main/openspec/changes/archive/2026-08-21-sidebar-session-provider-icon) and [`sidebar-provider-icon-composite-model-badge`](https://github.com/prgrmrwy/ohmydsh/tree/main/openspec/changes/archive/2026-10-10-sidebar-provider-icon-composite-model-badge).
 
-Code is [MIT](LICENSE); vendored brand icons are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Issues and pull requests are welcome at [prgrmrwy/dsh-sidebar-session-provider-icon](https://github.com/prgrmrwy/dsh-sidebar-session-provider-icon/issues) — missing brands and unrecognized model names especially.
+Code is [MIT](LICENSE); vendored brand icons are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Upstream issues belong at [prgrmrwy/dsh-sidebar-session-provider-icon](https://github.com/prgrmrwy/dsh-sidebar-session-provider-icon/issues); fork issues belong at [dengnianchen/dsh-sidebar-session-provider-icon](https://github.com/dengnianchen/dsh-sidebar-session-provider-icon/issues).

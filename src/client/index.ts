@@ -20,14 +20,29 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
 // Type-only: ctx.sessions Context merge (0.1.2: dsh-api-session-controller).
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
+import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { ProviderProjection } from '../types.ts'
 import { providerBySession, providerTitleIndex } from './provider-map.js'
 import { badgeInnerHTML, badgeTitle } from './logos.js'
 import { BADGE_MARKER, isSessionRow, sessionIdOfNode, titleNodeOf } from './row-locator.js'
 import { SelectionObservation } from './selection-binding.js'
 import { mainSessionId } from './main-session.js'
+import {
+  loadAppearance,
+  resolveAppearance,
+  ruleSignature,
+  subscribeAppearance,
+  type AppearanceConfig,
+  type AppearanceRule,
+} from './appearance.js'
+import { SettingsPage, NS, en, zh } from './settings.js'
 
-export const inject = ['sessions', 'modelDirectories']
+export const inject = ['sessions', 'modelDirectories', 'slots', 'locale']
+
+/** Settings section order inside Settings → Plugins. */
+const SETTINGS_ORDER = 70
 
 /** Debounce a reconcile through requestAnimationFrame (coalesce bursts). */
 function scheduleReconcile(fn: () => void): () => void {
@@ -62,7 +77,11 @@ function removeBadge(row: Element): void {
 }
 
 /** Reconcile one render pass: read list + selector state and sync every visible row. */
-function reconcileList(ctx: ClientContext, selected: ReadonlyMap<string, ProviderProjection>): void {
+function reconcileList(
+  ctx: ClientContext,
+  selected: ReadonlyMap<string, ProviderProjection>,
+  appearance: AppearanceConfig,
+): void {
   const list = ctx.sessions.list.getSnapshot()
   const bySession = providerBySession(list, selected)
   const index = providerTitleIndex(list)
@@ -81,9 +100,14 @@ function reconcileList(ctx: ClientContext, selected: ReadonlyMap<string, Provide
         removeBadge(row)
         continue
       }
+      const rule: AppearanceRule | undefined = resolveAppearance(projection.provider, projection.model, appearance)
+      const signature = ruleSignature(rule)
       const existing = badgeOf(row)
       if (existing !== null) {
-        if (existing.dataset?.provider === projection.provider && existing.dataset?.model === projection.model && existing.title === badgeTitle(projection.provider, projection.model)) {
+        if (existing.dataset?.provider === projection.provider
+          && existing.dataset?.model === projection.model
+          && existing.dataset?.appearance === signature
+          && existing.title === badgeTitle(projection.provider, projection.model)) {
           continue // Already up to date — do not touch the row again.
         }
         existing.remove()
@@ -93,9 +117,10 @@ function reconcileList(ctx: ClientContext, selected: ReadonlyMap<string, Provide
       badge.setAttribute(BADGE_MARKER, '')
       badge.dataset.provider = projection.provider
       badge.dataset.model = projection.model
+      badge.dataset.appearance = signature
       badge.title = badgeTitle(projection.provider, projection.model)
       badge.style.cssText = 'display:inline-flex;align-items:center;margin-left:4px;line-height:0;flex:none'
-      badge.innerHTML = badgeInnerHTML(projection.provider, projection.model)
+      badge.innerHTML = badgeInnerHTML(projection.provider, projection.model, rule)
       title.insertAdjacentElement?.('beforebegin', badge)
     } catch {
       // Strict-failure path: never let a locator/render error break the page.
@@ -107,8 +132,9 @@ export function apply(ctx: ClientContext): void {
   const observed = new Set<Node>()
   const selected = new Map<string, ProviderProjection>()
   let observer: MutationObserver | null = null
+  let appearance: AppearanceConfig = loadAppearance()
 
-  const reconcile = scheduleReconcile(() => reconcileList(ctx, selected))
+  const reconcile = scheduleReconcile(() => reconcileList(ctx, selected, appearance))
   // The observation owns "which session's selector are we watching, and is that
   // value still the session's current one". It re-resolves the store on every
   // signal (client session generations replace it) and drops an observation it
@@ -150,4 +176,19 @@ export function apply(ctx: ClientContext): void {
   }, 'sidebar-provider-icon: badge sync')
 
   ctx.effect(() => ctx.sessions.list.subscribe(syncObservation), 'sidebar-provider-icon: list + selected model sync')
+
+  ctx.effect(() => subscribeAppearance((next) => {
+    appearance = next
+    reconcile()
+  }), 'sidebar-provider-icon: appearance sync')
+
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'sidebar-provider-icon: dictionaries')
+  const t = ctx.locale.bind(NS)
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'sidebar-session-provider-icon',
+    order: SETTINGS_ORDER,
+    locale: NS,
+    label: () => t('nav'),
+  }, SettingsPage))
 }

@@ -34,6 +34,7 @@ import antgroupSvg from './assets/antgroup.svg'
 import openrouterSvg from './assets/openrouter.svg'
 import bytedanceSvg from './assets/bytedance.svg'
 import magpieSvg from './assets/magpie.svg'
+import type { AppearanceRule } from './appearance.js'
 
 /** Badge side length for the injected SVG (also the composite footprint). */
 export const BADGE_SIZE = 14
@@ -45,6 +46,40 @@ const UNKNOWN_FILL = '#8a9199'
 
 export type BrandKey = 'deepseek' | 'openai' | 'opencode' | 'anthropic' | 'grok' | 'kimi' | 'glm' | 'minimax' | 'pi' | 'openclaw' | 'hermes' | 'trae'
   | 'qwen' | 'hunyuan' | 'longcat' | 'mimo' | 'gemini' | 'nvidia' | 'meta' | 'antgroup' | 'openrouter' | 'bytedance' | 'magpie'
+
+/** Every bundled brand key, in the order shown by the settings icon picker. */
+export const BRAND_KEYS: readonly BrandKey[] = [
+  'deepseek', 'openai', 'opencode', 'anthropic', 'grok', 'kimi', 'glm', 'minimax',
+  'pi', 'openclaw', 'hermes', 'trae', 'qwen', 'hunyuan', 'longcat', 'mimo',
+  'gemini', 'nvidia', 'meta', 'antgroup', 'openrouter', 'bytedance', 'magpie',
+]
+
+/** Human-readable names for the bundled brand marks. */
+export const BRAND_LABELS: Readonly<Record<BrandKey, string>> = {
+  deepseek: 'DeepSeek',
+  openai: 'OpenAI',
+  opencode: 'OpenCode',
+  anthropic: 'Anthropic',
+  grok: 'Grok',
+  kimi: 'Kimi',
+  glm: 'GLM',
+  minimax: 'MiniMax',
+  pi: 'Pi',
+  openclaw: 'OpenClaw',
+  hermes: 'Hermes',
+  trae: 'Trae',
+  qwen: 'Qwen',
+  hunyuan: 'Hunyuan',
+  longcat: 'LongCat',
+  mimo: 'MiMo',
+  gemini: 'Gemini',
+  nvidia: 'NVIDIA',
+  meta: 'Meta',
+  antgroup: 'Ant Group',
+  openrouter: 'OpenRouter',
+  bytedance: 'ByteDance',
+  magpie: 'Magpie',
+}
 
 /** Normalize opaque route/model ids without guessing display names. */
 export function normalizeIdentity(value: string): string {
@@ -225,11 +260,14 @@ const ROOT_FILL_CURRENT: ReadonlySet<string> = new Set([magpieSvg])
  * downloaded paths. `idSuffix` renames internal gradient/clip ids (and their
  * `url(#…)` references) so a nested copy never resolves another copy's defs.
  */
-function sizedSvg(imported: string, size: number = BADGE_SIZE, idSuffix: string = ''): string {
-  const rootFill = ROOT_FILL_CURRENT.has(imported) ? ' fill="currentColor"' : ''
-  let raw = imported.startsWith('data:image/svg+xml,')
+function rawSvgText(imported: string): string {
+  return imported.startsWith('data:image/svg+xml,')
     ? decodeURIComponent(imported.slice('data:image/svg+xml,'.length))
     : imported
+}
+
+function resizeSvg(imported: string, size: number, idSuffix: string, forceCurrentColor: boolean): string {
+  let raw = rawSvgText(imported)
   if (idSuffix !== '') {
     // Quote style varies: the bundler's text loader keeps `"`, while Vite's
     // inline data-url form (used under vitest) rewrites attributes to `'`.
@@ -241,8 +279,57 @@ function sizedSvg(imported: string, size: number = BADGE_SIZE, idSuffix: string 
     const withoutSize = tag
       .replace(/\s(?:width|height)=(?:"[^"]*"|'[^']*')/g, '')
       .replace(/\sstyle=(?:"[^"]*"|'[^']*')/g, '')
+    const rootFill = (forceCurrentColor || ROOT_FILL_CURRENT.has(imported)) && !/\sfill=/.test(withoutSize)
+      ? ' fill="currentColor"'
+      : ''
     return withoutSize.replace('<svg', `<svg width="${size}" height="${size}"${rootFill} aria-hidden="true" style="display:block;color:currentColor"`)
   })
+}
+
+function sizedSvg(imported: string, size: number = BADGE_SIZE, idSuffix: string = ''): string {
+  return resizeSvg(imported, size, idSuffix, false)
+}
+
+/** Encode an SVG document for use inside a CSS `mask-image: url(...)` value. */
+function cssSvgUrl(markup: string): string {
+  const encoded = encodeURIComponent(markup).replace(/[()'"]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+  return `url('data:image/svg+xml,${encoded}')`
+}
+
+/**
+ * Render any SVG as a solid silhouette in the chosen color. A CSS mask keeps
+ * the original alpha shape, so the color works for hard-coded, gradient and
+ * `currentColor` brand marks alike.
+ */
+function tintedIconHtml(imported: string, size: number, idSuffix: string, color: string): string {
+  const mask = cssSvgUrl(resizeSvg(imported, size, idSuffix, false))
+  return `<span data-tinted="true" aria-hidden="true" style="display:block;width:${size}px;height:${size}px;background-color:${color};-webkit-mask-image:${mask};mask-image:${mask};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain"></span>`
+}
+
+function iconHtml(imported: string, size: number, idSuffix: string, color: string | null): string {
+  return color === null ? sizedSvg(imported, size, idSuffix) : tintedIconHtml(imported, size, idSuffix, color)
+}
+
+/** Render a sanitized custom SVG, theme-colored unless an explicit color is set. */
+function customIconHtml(svg: string, size: number, color: string | null): string {
+  return color === null
+    ? resizeSvg(svg, size, '', true)
+    : tintedIconHtml(svg, size, '', color)
+}
+
+/** Pick a readable foreground for a solid hex background. */
+function readableOn(color: string): string {
+  const hex = color.slice(1)
+  const full = hex.length === 3 || hex.length === 4
+    ? hex.slice(0, 3).split('').map((part) => part + part).join('')
+    : hex.slice(0, 6)
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#ffffff'
+  const channel = (offset: number): number => {
+    const value = Number.parseInt(full.slice(offset, offset + 2), 16) / 255
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4)
+  return luminance > 0.42 ? '#111111' : '#ffffff'
 }
 
 /** Escape the one-character unknown-brand label before assigning innerHTML. */
@@ -265,25 +352,38 @@ function escapeHtml(text: string): string {
  * the row's gap without covering the dot (measured: dot right edge x=19,
  * glyph left edge x=24) and keeps 2px clear of the bottom-right glyph.
  */
-function compositeHTML(primary: BrandKey, secondary: BrandKey | undefined, transit: BrandKey | undefined): string {
+function compositeHTML(primary: BrandKey, secondary: BrandKey | undefined, transit: BrandKey | undefined, color: string | null): string {
   const corner = (side: 'left' | 'right'): string =>
     `position:absolute;${side === 'right' ? 'right' : 'left'}:${SUB_ICON_OFFSET}px;bottom:${SUB_ICON_OFFSET}px;line-height:0`
   const model = secondary === undefined
     ? ''
-    : `<span data-sub-brand="${secondary}" style="${corner('right')}">${sizedSvg(LOGOS[secondary], SUB_ICON_SIZE, '-sub')}</span>`
+    : `<span data-sub-brand="${secondary}" style="${corner('right')}">${iconHtml(LOGOS[secondary], SUB_ICON_SIZE, '-sub', color)}</span>`
   const via = transit === undefined
     ? ''
-    : `<span data-transit-brand="${transit}" style="${corner('left')}">${sizedSvg(LOGOS[transit], SUB_ICON_SIZE, '-via')}</span>`
-  return `<span data-composite="" style="position:relative;display:block;width:${BADGE_SIZE}px;height:${BADGE_SIZE}px">${sizedSvg(LOGOS[primary])}${via}${model}</span>`
+    : `<span data-transit-brand="${transit}" style="${corner('left')}">${iconHtml(LOGOS[transit], SUB_ICON_SIZE, '-via', color)}</span>`
+  return `<span data-composite="" style="position:relative;display:block;width:${BADGE_SIZE}px;height:${BADGE_SIZE}px">${iconHtml(LOGOS[primary], BADGE_SIZE, '', color)}${via}${model}</span>`
 }
 
-/** Render downloaded brand SVG(s), or a neutral letter for a genuinely unknown route. */
-export function badgeInnerHTML(provider: string, model: string): string {
+/**
+ * Render the badge for a provider/model pair. With a matching appearance rule
+ * the rule's icon replaces the automatic mark; a rule that only sets a color
+ * tints the automatic mark instead. Without a rule the original behavior is
+ * unchanged.
+ */
+export function badgeInnerHTML(provider: string, model: string, rule?: AppearanceRule | null): string {
+  const color = rule !== undefined && rule !== null ? rule.color : null
+  if (rule !== undefined && rule !== null) {
+    if (rule.icon.kind === 'brand') return iconHtml(LOGOS[rule.icon.brand], BADGE_SIZE, '', color)
+    if (rule.icon.kind === 'svg' && rule.icon.svg !== '') return customIconHtml(rule.icon.svg, BADGE_SIZE, color)
+    // `auto`: fall through to the built-in provider/model mark, optionally tinted.
+  }
   const { primary, secondary, transit } = badgeBrands(provider, model)
-  if (primary !== undefined && (secondary !== undefined || transit !== undefined)) return compositeHTML(primary, secondary, transit)
-  if (primary !== undefined) return sizedSvg(LOGOS[primary])
+  if (primary !== undefined && (secondary !== undefined || transit !== undefined)) return compositeHTML(primary, secondary, transit, color)
+  if (primary !== undefined) return iconHtml(LOGOS[primary], BADGE_SIZE, '', color)
   const letter = normalizeIdentity(model || provider).slice(0, 1).toUpperCase() || '?'
-  return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${BADGE_SIZE}px;height:${BADGE_SIZE}px;border-radius:4px;background:${UNKNOWN_FILL};color:#fff;font-size:9px;line-height:1;font-weight:600">${escapeHtml(letter)}</span>`
+  const background = color ?? UNKNOWN_FILL
+  const foreground = color === null ? '#fff' : readableOn(color)
+  return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${BADGE_SIZE}px;height:${BADGE_SIZE}px;border-radius:4px;background:${background};color:${foreground};font-size:9px;line-height:1;font-weight:600">${escapeHtml(letter)}</span>`
 }
 
 /** Human tooltip for the exact selector state. */

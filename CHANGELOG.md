@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.1 — 2026-12-22
+
+- Fork of `prgrmrwy/dsh-sidebar-session-provider-icon` at upstream `0.2.0`, republished as `@dyapple/dsh-sidebar-session-provider-icon`.
+- New **Settings → 会话图标 / Session icons** page with ordered, provider/model-glob appearance rules.
+- Each rule can keep the automatic brand mark, replace it with one of the 23 bundled brand marks or an uploaded SVG, and tint the icon with a hex color (or keep the original colors).
+- Uploaded SVGs are sanitized in the browser (scripts, event handlers, external references and embedded HTML removed, max 32 KB); rules persist in `localStorage` with cross-tab sync.
+- Added appearance matching/rendering/sanitization unit tests and English/Chinese UI dictionaries.
+- `lib/` is committed so GitHub tag installation needs no local build step.
+
 ## 0.2.0 — 2026-12-13
 
 - 运行体兼容范围改为 `>=0.3.0-rc.1 <0.4.0-0`。使用 DSH 0.2 的用户请保留上一版本。
