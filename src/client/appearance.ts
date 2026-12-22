@@ -40,6 +40,12 @@ export const APPEARANCE_STORAGE_KEY = 'dsh-sidebar-provider-icon:appearance:v1'
 /** Largest custom SVG accepted (bytes of markup). */
 export const MAX_CUSTOM_SVG_BYTES = 32 * 1024
 
+/** Human-readable names from the model catalog, matched in addition to the ids. */
+export interface MatchAliases {
+  readonly providerName?: string
+  readonly modelName?: string
+}
+
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 const BRAND_KEY_SET: ReadonlySet<string> = new Set(BRAND_KEYS)
 
@@ -90,8 +96,19 @@ export function patternMatches(pattern: string, value: string): boolean {
 }
 
 /** Whether a rule applies to a provider/model pair. */
-export function ruleMatches(rule: AppearanceRule, provider: string, model: string): boolean {
-  return patternMatches(rule.provider, provider) && patternMatches(rule.model, model)
+export function ruleMatches(
+  rule: AppearanceRule,
+  provider: string,
+  model: string,
+  aliases?: MatchAliases,
+): boolean {
+  const providerMatches = rule.provider.trim() === ''
+    || patternMatches(rule.provider, provider)
+    || (aliases?.providerName !== undefined && patternMatches(rule.provider, aliases.providerName))
+  if (!providerMatches) return false
+  return rule.model.trim() === ''
+    || patternMatches(rule.model, model)
+    || (aliases?.modelName !== undefined && patternMatches(rule.model, aliases.modelName))
 }
 
 /** A rule that changes neither the icon nor the color has no visible effect. */
@@ -104,10 +121,11 @@ export function resolveAppearance(
   provider: string,
   model: string,
   config: AppearanceConfig,
+  aliases?: MatchAliases,
 ): AppearanceRule | undefined {
   for (const rule of config.rules) {
     if (!isActiveRule(rule)) continue
-    if (ruleMatches(rule, provider, model)) return rule
+    if (ruleMatches(rule, provider, model, aliases)) return rule
   }
   return undefined
 }

@@ -64,6 +64,21 @@ describe('rule resolution', () => {
     expect(resolveAppearance('codex', 'other', config(modelOnly))).toBeUndefined()
   })
 
+  it('matches a model id and a catalog display name', () => {
+    const displayName = rule({ id: 'display', model: 'DS-4.1F-Official', color: '#ffa629' })
+    const provider = 'deepseek-official'
+    const model = 'deepseek-v4.1-flash-1214-official'
+    expect(resolveAppearance(provider, model, config(displayName))).toBeUndefined()
+    expect(resolveAppearance(provider, model, config(displayName), { modelName: 'DS-4.1F-Official' })?.id).toBe('display')
+    expect(resolveAppearance(provider, model, config(displayName), { modelName: 'other' })).toBeUndefined()
+  })
+
+  it('matches a provider display name when given aliases', () => {
+    const byProviderName = rule({ id: 'provider-name', provider: 'DeepSeek 官方', color: '#ffa629' })
+    expect(resolveAppearance('deepseek-official', 'x', config(byProviderName))).toBeUndefined()
+    expect(resolveAppearance('deepseek-official', 'x', config(byProviderName), { providerName: 'DeepSeek 官方' })?.id).toBe('provider-name')
+  })
+
   it('signature changes when the icon or color changes', () => {
     const base = rule({ icon: { kind: 'brand', brand: 'deepseek' }, color: '#ff0000' })
     const otherColor = { ...base, color: '#00ff00' }
