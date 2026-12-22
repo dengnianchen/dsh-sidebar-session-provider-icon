@@ -30,7 +30,7 @@ DeepSeek Harness（DSH）的侧边栏里每个会话行看起来都一样，不�
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # 固定 GitHub tag 安装（仓库已提交 lib/，无需构建）
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.1
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.2
 ```
 
 重启 DSH 并刷新 Web 页面。规则保存在当前浏览器的 `localStorage`；不访问网络，除安装它的 DSH profile 外不写任何文件。

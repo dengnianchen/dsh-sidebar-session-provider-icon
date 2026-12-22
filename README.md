@@ -28,7 +28,7 @@ DeepSeek Harness `>=0.3.0-rc.3 <0.4.0-0`, Node.js `^24.22.3 || >=26.13.1`.
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # pinned GitHub tag (lib/ is committed, no build step needed)
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.1
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.2
 ```
 
 Restart DSH and refresh the Web page. Rules are stored in the browser's `localStorage`; no network access is needed and nothing is written outside the DSH profile.
