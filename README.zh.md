@@ -4,6 +4,8 @@
 
 [English](README.md) · 简体中文
 
+> **Fork 新增：** 本仓库是 [prgrmrwy/dsh-sidebar-session-provider-icon](https://github.com/prgrmrwy/dsh-sidebar-session-provider-icon) 的 fork，新增按 provider/model 自定义图标与颜色的功能。包名为 `@dyapple/dsh-sidebar-session-provider-icon`；安装本 fork 前请先卸载原插件（两者注册同一个 `provider` projection 键，不能同时启用）。
+
 ![真实侧边栏：每个会话行显示所选 provider 与 model 的 logo](docs/overview.png)
 
 ![显示规则：同品牌显示单一 logo，聚合 provider 显示主图 + 右下角 model 小图标（浅色 / 深色主题）](docs/screenshot.png)
@@ -21,17 +23,17 @@ DeepSeek Harness（DSH）的侧边栏里每个会话行看起来都一样，不�
 
 ## 安装
 
-需要 DeepSeek Harness `0.2.0-rc.2`、Node.js `>=22.19`。
+需要 DeepSeek Harness `>=0.3.0-rc.3 <0.4.0-0`、Node.js `^24.22.3 || >=26.13.1`。
 
 ```sh
-# 从 npm 安装：预构建，无需构建授权
-dsh plugin --profile web add dsh-sidebar-session-provider-icon
+# 先卸载上游原包
+dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
-# 或直接从源码安装：本地构建，dsh 请求授权时确认即可
-dsh plugin --profile web add prgrmrwy/dsh-sidebar-session-provider-icon
+# 固定 GitHub tag 安装（仓库已提交 lib/，无需构建）
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.1
 ```
 
-重启 DSH 并刷新 Web 页面。除此之外不需要任何东西：无配置项、不访问网络、除安装它的 DSH profile 外不写任何文件。
+重启 DSH 并刷新 Web 页面。规则保存在当前浏览器的 `localStorage`；不访问网络，除安装它的 DSH profile 外不写任何文件。
 
 
 ## 行为
@@ -70,9 +72,26 @@ dsh plugin --profile web add prgrmrwy/dsh-sidebar-session-provider-icon
 
 徽标内容只由 `(provider, model)` 决定；`index.ts` 只在这两个值或悬停提示变化时重建徽标。
 
+## 自定义图标与颜色
+
+打开 **设置 → 会话图标**。每条自定义规则包含：
+
+| 字段 | 含义 |
+|---|---|
+| 提供方 | provider route 通配符（`deepseek`、`opencode*`、`magpie-?`）；留空匹配任意提供方。 |
+| 模型 | model id 通配符（`deepseek-*`、`gpt-?`）；留空匹配任意模型。 |
+| 图标 | `自动` 保留内置的品牌识别结果；其余选项可换成 23 个内置品牌图标之一，或上传自己的 SVG。 |
+| 颜色 | 用任意十六进制颜色给图标着色，或保留图标原色。 |
+
+规则自上而下匹配，先命中先用，可用上移 / 下移按钮调整顺序。只设置颜色的规则会给自动徽标着色，复合网关徽标的每一层也会一起着色；设置图标的规则会用这枚图标替换整个徽标（不再叠加右下角的模型小图标）。提供方和模型都留空即成为全局兜底规则。
+
+上传的 SVG 会先在浏览器里解析、清洗再保存：脚本、事件属性、内嵌 HTML、指向文档外的 `href`/`xlink:href` 以及指向文档外的 `url(...)` 都会被移除，文件必须是有效 SVG 且不超过 32 KB。颜色通过 CSS mask 应用，所以硬编码颜色、渐变和 `currentColor` 品牌图标都能正确着色；未设置颜色时图标跟随宿主主题。
+
+修改立即生效，并保存在当前浏览器的 `dsh-sidebar-provider-icon:appearance:v1` 下；同源的其它标签页通过 `storage` 事件同步。规则不会跨浏览器或跨设备同步。外观规则刻意不放进插件行配置，升级不会覆盖它。
+
 ## 配置
 
-无。插件行没有任何 `config` 字段，也不读取环境变量。
+插件行没有任何 `config` 字段，也不读取环境变量。自定义外观规则在设置页编辑，保存在浏览器 `localStorage`（见上）。
 
 ## Provider / model → 图标对应关系
 
@@ -129,7 +148,7 @@ model 维度覆盖 OpenCode Go / Zen 模型目录里所有能确认厂商的模�
 
 ## 开发
 
-`lib/` 是被 git 忽略的构建产物。独立检出时：
+本 fork 提交了 `lib/`，因此从 GitHub tag 安装无需本地构建。修改 `src/` 后重新构建并提交：
 
 ```sh
 npm install
@@ -138,20 +157,18 @@ npm test
 npm run build
 ```
 
-在 ohmydsh monorepo 里本包是 workspace 成员：在仓库根目录安装一次，后三条命令加上 `--workspace dsh-sidebar-session-provider-icon`。`dsh build` / sync 也会在安装本 local package 之前按需生成 `lib/`；刷新 Web 页面即可加载新的 client bundle。
-
 vitest 下小 SVG 会被内联成 data URL，属性引号会被改成 `'`。改写 SVG 属性的正则要同时兼容 `"` 和 `'`。
 
 ## 移除
 
 ```sh
-dsh plugin --profile web remove dsh-sidebar-session-provider-icon
+dsh plugin --profile web remove @dyapple/dsh-sidebar-session-provider-icon
 ```
 
-重启 DSH 并刷新页面，徽标即消失。插件自身不保留任何设置或文件。
+重启 DSH 并刷新页面，徽标即消失。自定义外观规则保存在浏览器站点存储中，清除站点数据即可删除。
 
 ## 来源、许可与参与
 
-本插件在 [ohmydsh](https://github.com/prgrmrwy/ohmydsh)（`packages/sidebar-session-provider-icon`）中持续开发，本仓库是发布镜像，自动发布到 npm 与 GitHub Releases。当前行为见规范 [`openspec/specs/sidebar-session-provider-icon`](https://github.com/prgrmrwy/ohmydsh/blob/main/openspec/specs/sidebar-session-provider-icon/spec.md)；设计演进见归档的 change [`sidebar-session-provider-icon`](https://github.com/prgrmrwy/ohmydsh/tree/main/openspec/changes/archive/2026-08-21-sidebar-session-provider-icon) 和 [`sidebar-provider-icon-composite-model-badge`](https://github.com/prgrmrwy/ohmydsh/tree/main/openspec/changes/archive/2026-10-10-sidebar-provider-icon-composite-model-badge)。
+上游插件在 [ohmydsh](https://github.com/prgrmrwy/ohmydsh)（`packages/sidebar-session-provider-icon`）中持续开发；本仓库是在 [dengnianchen/dsh-sidebar-session-provider-icon](https://github.com/dengnianchen/dsh-sidebar-session-provider-icon) 维护的 fork，新增了自定义外观编辑功能。上游行为见规范 [`openspec/specs/sidebar-session-provider-icon`](https://github.com/prgrmrwy/ohmydsh/blob/main/openspec/specs/sidebar-session-provider-icon/spec.md)；设计演进见归档的 change [`sidebar-session-provider-icon`](https://github.com/prgrmrwy/ohmydsh/tree/main/openspec/changes/archive/2026-08-21-sidebar-session-provider-icon) 和 [`sidebar-provider-icon-composite-model-badge`](https://github.com/prgrmrwy/ohmydsh/tree/main/openspec/changes/archive/2026-10-10-sidebar-provider-icon-composite-model-badge)。
 
-代码采用 [MIT](LICENSE) 许可；随包的品牌图标见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。欢迎到 [prgrmrwy/dsh-sidebar-session-provider-icon](https://github.com/prgrmrwy/dsh-sidebar-session-provider-icon/issues) 提 issue 和 PR，尤其是缺失的品牌和识别不到的模型名。
+代码采用 [MIT](LICENSE) 许可；随包的品牌图标见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。上游 issue 请提给 [prgrmrwy/dsh-sidebar-session-provider-icon](https://github.com/prgrmrwy/dsh-sidebar-session-provider-icon/issues)，fork 的 issue 请提给 [dengnianchen/dsh-sidebar-session-provider-icon](https://github.com/dengnianchen/dsh-sidebar-session-provider-icon/issues)。

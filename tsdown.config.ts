@@ -1,6 +1,7 @@
 import { defineConfig } from 'tsdown'
 
 const external = [
+  'react',
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-client-ui-model-selection',
   '@deepseek-ai/dsh-session',
@@ -22,7 +23,7 @@ export default defineConfig({
   loader: { '.svg': 'text' },
   outputOptions: {
     entryFileNames: 'client.js',
-    banner: 'window.__ModuleLoader__.load({ id: "dsh-sidebar-session-provider-icon", factory: (require) => {',
+    banner: 'window.__ModuleLoader__.load({ id: "@dyapple/dsh-sidebar-session-provider-icon", factory: (require) => {',
     footer: 'return module.exports; } });',
     intro: 'var module = { exports: {} }; var exports = module.exports;',
   },
