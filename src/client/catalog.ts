@@ -26,6 +26,18 @@ export interface CatalogProviderGroup {
 /** The part of a directory store snapshot this module reads. */
 export interface CatalogSnapshot {
   readonly groups?: readonly CatalogProviderGroup[]
+  /** Directory lifecycle (`idle`/`loading`/`ready`/`selecting`/`error`). */
+  readonly status?: string
+}
+
+/** Whether a provider/model pair is present in the current catalog. */
+export function isCatalogRoute(
+  provider: string,
+  model: string,
+  groups: readonly CatalogProviderGroup[],
+): boolean {
+  return groups.some((group) => group.id === provider
+    && group.models.some((entry) => entry.id === model))
 }
 
 function findById<T extends { readonly id: string }>(items: readonly T[] | undefined, id: string): T | undefined {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aliasesFromCatalog, catalogSuggestions, type CatalogProviderGroup } from '../src/client/catalog.js'
+import { aliasesFromCatalog, catalogSuggestions, isCatalogRoute, type CatalogProviderGroup } from '../src/client/catalog.js'
 
 const groups: CatalogProviderGroup[] = [
   {
@@ -45,5 +45,14 @@ describe('settings suggestions', () => {
     expect(suggestions.models).toContainEqual({ value: 'DS-4.1F-1214-AC', label: 'DeepSeek-V4.1-Flash-1214' })
     // A display name identical to the id is not duplicated.
     expect(suggestions.models.filter((item) => item.value === 'same-name')).toHaveLength(1)
+  })
+})
+
+describe('model route validity', () => {
+  it('checks the exact provider/model pair in the catalog', () => {
+    expect(isCatalogRoute('deepseek-official', 'deepseek-v4.1-flash-1214-official', groups)).toBe(true)
+    expect(isCatalogRoute('deepseek-official', 'missing-model', groups)).toBe(false)
+    expect(isCatalogRoute('agent-center', 'deepseek-v4.1-flash-1214-official', groups)).toBe(false)
+    expect(isCatalogRoute('deepseek-official', 'x', [])).toBe(false)
   })
 })

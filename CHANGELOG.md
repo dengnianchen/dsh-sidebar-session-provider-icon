@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.4 — 2026-12-23
+
+- Show a neutral gray question-mark badge when a session has no selected model, or when its selected provider/model is absent from the current model catalog (for example the model was removed or the catalog is empty). Appearance rules do not override this fallback.
+- Localized fallback tooltips (`未选择模型` / `模型不可用：provider · model`).
+- Added catalog-route and fallback rendering tests.
+
 ## 0.1.0-alpha.3 — 2026-12-22
 
 - Match appearance rules against both the raw provider/model ids and the human-readable provider/model names from the official model catalog. A rule copied from the model picker (for example `DS-4.1F-Official`) now applies to the sessions that use that model.
