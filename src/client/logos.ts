@@ -390,3 +390,12 @@ export function badgeInnerHTML(provider: string, model: string, rule?: Appearanc
 export function badgeTitle(provider: string, model: string): string {
   return model !== '' ? `${provider} · ${model}` : provider
 }
+
+/**
+ * Neutral gray question mark for a session without a usable model selection
+ * (nothing selected, or the selected route is absent from the catalog). It
+ * keeps the same 14×14 footprint as a brand mark so the row does not move.
+ */
+export function questionMarkHTML(): string {
+  return `<span data-fallback="question" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:${BADGE_SIZE}px;height:${BADGE_SIZE}px;color:${UNKNOWN_FILL};font-size:12px;line-height:1;font-weight:600">?</span>`
+}

@@ -54,6 +54,8 @@ export const zh: Record<string, string> = {
   storeHint: '修改会立即生效，并保存在当前浏览器中。',
   matchAll: '匹配全部',
   noColor: '原色',
+  noModel: '未选择模型',
+  invalidModel: '模型不可用：{provider} · {model}',
 }
 
 export const en: Record<string, string> = {
@@ -86,6 +88,8 @@ export const en: Record<string, string> = {
   storeHint: 'Changes apply immediately and are stored in this browser.',
   matchAll: 'Matches all',
   noColor: 'Original',
+  noModel: 'No model selected',
+  invalidModel: 'Model unavailable: {provider} · {model}',
 }
 
 const CSS = `

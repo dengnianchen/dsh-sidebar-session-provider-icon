@@ -30,7 +30,7 @@ DeepSeek Harness（DSH）的侧边栏里每个会话行看起来都一样，不�
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # 固定 GitHub tag 安装（仓库已提交 lib/，无需构建）
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.3
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.4
 ```
 
 重启 DSH 并刷新 Web 页面。规则保存在当前浏览器的 `localStorage`；不访问网络，除安装它的 DSH profile 外不写任何文件。
@@ -62,6 +62,7 @@ dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-ic
 - **认不出不冒充。** 查不到厂商的模型不加小图标，也不会用单字母徽标充当小图标。
 - **尺寸。** 复合图标的外框和单一 logo 一样是 14×14，行布局不变。两个小图标都是 10px 的品牌图形本身，各自向所在下角溢出 4px，没有圆底、描边或内边距——在这个尺度下任何装饰都会挤掉图形需要的像素。左下角图标落在 badge 与官方状态点之间的空隙里，不覆盖 `StateDot`。
 - **悬停提示。** 始终显示精确的 `provider · model`。
+- **未选模型或模型失效。** 会话没有选中模型，或选中的 provider/model 已不在当前模型目录中时，徽标显示为中性灰色的 `?`，而不是品牌图标；外观规则不会覆盖这个兜底图标。悬停提示会说明是未选择模型还是模型不可用。
 
 | 层 | 实现 |
 |---|---|

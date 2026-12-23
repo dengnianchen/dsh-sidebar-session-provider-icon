@@ -28,7 +28,7 @@ DeepSeek Harness `>=0.3.0-rc.3 <0.4.0-0`, Node.js `^24.22.3 || >=26.13.1`.
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # pinned GitHub tag (lib/ is committed, no build step needed)
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.3
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.4
 ```
 
 Restart DSH and refresh the Web page. Rules are stored in the browser's `localStorage`; no network access is needed and nothing is written outside the DSH profile.
@@ -60,6 +60,7 @@ Brand resolution has two independent dimensions: the provider route picks the **
 - **No impersonation.** A model whose vendor cannot be identified gets no corner logo, and never a letter badge in the corner.
 - **Size.** The composite keeps the 14×14 footprint of a single logo, so the row layout does not move. Both corner logos are bare 10px glyphs overhanging their corner by 4px, with no plate, ring or padding: at this scale any decoration eats the pixels the glyph needs. The bottom-left glyph sits in the gap between the badge and the official status dot, never covering the `StateDot`.
 - **Tooltip.** Hovering always shows the exact `provider · model`.
+- **Missing or unavailable selection.** A session with no selected model, or whose selected provider/model is no longer present in the current model catalog, shows a neutral gray `?` badge instead of a brand mark; appearance rules do not override this fallback. The tooltip explains whether no model is selected or the route is unavailable.
 
 | Layer | Implementation |
 |---|---|

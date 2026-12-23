@@ -25,7 +25,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { ProviderProjection } from '../types.ts'
 import { providerBySession, providerTitleIndex } from './provider-map.js'
-import { badgeInnerHTML, badgeTitle } from './logos.js'
+import { badgeInnerHTML, badgeTitle, questionMarkHTML } from './logos.js'
 import { BADGE_MARKER, isSessionRow, sessionIdOfNode, titleNodeOf } from './row-locator.js'
 import { SelectionObservation } from './selection-binding.js'
 import { mainSessionId } from './main-session.js'
@@ -38,7 +38,7 @@ import {
   type AppearanceRule,
 } from './appearance.js'
 import { SettingsPage, NS, en, zh } from './settings.js'
-import { aliasesFromCatalog, type CatalogProviderGroup } from './catalog.js'
+import { aliasesFromCatalog, isCatalogRoute, type CatalogProviderGroup } from './catalog.js'
 
 export const inject = ['sessions', 'modelDirectories', 'slots', 'locale']
 
@@ -83,6 +83,8 @@ function reconcileList(
   selected: ReadonlyMap<string, ProviderProjection>,
   appearance: AppearanceConfig,
   catalogGroups: readonly CatalogProviderGroup[],
+  catalogReady: boolean,
+  t: (key: string, params?: Record<string, unknown>) => string,
 ): void {
   const list = ctx.sessions.list.getSnapshot()
   const bySession = providerBySession(list, selected)
@@ -98,19 +100,34 @@ function reconcileList(
         continue
       }
       const projection = bySession.get(sessionId)
-      if (projection === undefined) {
-        removeBadge(row)
-        continue
+      const provider = projection?.provider ?? ''
+      const model = projection?.model ?? ''
+      const noSelection = projection === undefined || provider === '' || model === ''
+      const invalid = !noSelection && catalogReady && !isCatalogRoute(provider, model, catalogGroups)
+      let signature: string
+      let titleText: string
+      let html: string
+      if (noSelection) {
+        signature = 'fallback:missing'
+        titleText = t('noModel')
+        html = questionMarkHTML()
+      } else if (invalid) {
+        signature = 'fallback:invalid'
+        titleText = t('invalidModel', { provider, model })
+        html = questionMarkHTML()
+      } else {
+        const aliases = aliasesFromCatalog(provider, model, catalogGroups)
+        const rule: AppearanceRule | undefined = resolveAppearance(provider, model, appearance, aliases)
+        signature = ruleSignature(rule)
+        titleText = badgeTitle(provider, model)
+        html = badgeInnerHTML(provider, model, rule)
       }
-      const aliases = aliasesFromCatalog(projection.provider, projection.model, catalogGroups)
-      const rule: AppearanceRule | undefined = resolveAppearance(projection.provider, projection.model, appearance, aliases)
-      const signature = ruleSignature(rule)
       const existing = badgeOf(row)
       if (existing !== null) {
-        if (existing.dataset?.provider === projection.provider
-          && existing.dataset?.model === projection.model
+        if (existing.dataset?.provider === provider
+          && existing.dataset?.model === model
           && existing.dataset?.appearance === signature
-          && existing.title === badgeTitle(projection.provider, projection.model)) {
+          && existing.title === titleText) {
           continue // Already up to date — do not touch the row again.
         }
         existing.remove()
@@ -118,12 +135,12 @@ function reconcileList(
       if (title === null) continue // no title slot → cannot anchor the badge
       const badge = document.createElement('span')
       badge.setAttribute(BADGE_MARKER, '')
-      badge.dataset.provider = projection.provider
-      badge.dataset.model = projection.model
+      badge.dataset.provider = provider
+      badge.dataset.model = model
       badge.dataset.appearance = signature
-      badge.title = badgeTitle(projection.provider, projection.model)
+      badge.title = titleText
       badge.style.cssText = 'display:inline-flex;align-items:center;margin-left:4px;line-height:0;flex:none'
-      badge.innerHTML = badgeInnerHTML(projection.provider, projection.model, rule)
+      badge.innerHTML = html
       title.insertAdjacentElement?.('beforebegin', badge)
     } catch {
       // Strict-failure path: never let a locator/render error break the page.
@@ -146,13 +163,16 @@ async function loadCatalogGroups(ctx: ClientContext): Promise<readonly CatalogPr
 }
 
 export function apply(ctx: ClientContext): void {
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'sidebar-provider-icon: dictionaries')
+  const t = ctx.locale.bind(NS)
   const observed = new Set<Node>()
   const selected = new Map<string, ProviderProjection>()
   let observer: MutationObserver | null = null
   let appearance: AppearanceConfig = loadAppearance()
   let catalogGroups: readonly CatalogProviderGroup[] = []
+  let catalogReady = false
 
-  const reconcile = scheduleReconcile(() => reconcileList(ctx, selected, appearance, catalogGroups))
+  const reconcile = scheduleReconcile(() => reconcileList(ctx, selected, appearance, catalogGroups, catalogReady, t))
   // The observation owns "which session's selector are we watching, and is that
   // value still the session's current one". It re-resolves the store on every
   // signal (client session generations replace it) and drops an observation it
@@ -164,8 +184,12 @@ export function apply(ctx: ClientContext): void {
     // without minting brands; the official face takes a branded SessionId.
     resolve: (sessionId) => ctx.modelDirectories.directoryFor(sessionId as SessionId),
     observed: selected,
-    catalog: (groups) => {
-      if (groups !== undefined) catalogGroups = groups
+    catalog: (snapshot) => {
+      if (snapshot.groups !== undefined) {
+        catalogGroups = snapshot.groups
+        if (snapshot.groups.length > 0) catalogReady = true
+      }
+      if (snapshot.status === 'ready' || snapshot.status === 'selecting') catalogReady = true
     },
     reconcile,
   })
@@ -203,8 +227,6 @@ export function apply(ctx: ClientContext): void {
     reconcile()
   }), 'sidebar-provider-icon: appearance sync')
 
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'sidebar-provider-icon: dictionaries')
-  const t = ctx.locale.bind(NS)
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: 'sidebar-session-provider-icon',
