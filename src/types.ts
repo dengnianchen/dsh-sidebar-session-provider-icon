@@ -6,6 +6,10 @@
  * @module dsh-sidebar-session-provider-icon/types
  */
 import type {} from '@deepseek-ai/dsh-session-projection/types'
+// DSH 0.4 declares the official `modelSelection` projection key on the
+// dsh-agent types outlet; import it so `SessionProjectionMap['modelSelection']`
+// stays typed on the client side.
+import type {} from '@deepseek-ai/dsh-agent/types'
 
 /** Plain-JSON fold state persisted by the `provider` projection unit. */
 export interface ProviderProjectionState {

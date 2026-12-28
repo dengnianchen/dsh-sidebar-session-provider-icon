@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.5 — 2026-12-28
+
+- Support DSH 0.4.x: widen `engines.dsh` to `>=0.3.0-rc.3 <0.5.0-0` and update the peer/dev toolchain to `0.4.0-rc.1` (Cordis 4.3).
+- Import the `dsh-agent/types` outlet so the official `modelSelection` projection key stays typed on the client side after DSH 0.4 moved its declaration there.
+- Verified the host projection registration and client data layer against the real 0.4.0-rc.1 projection registry (100 tests passing).
+
 ## 0.1.0-alpha.4 — 2026-12-23
 
 - Show a neutral gray question-mark badge when a session has no selected model, or when its selected provider/model is absent from the current model catalog (for example the model was removed or the catalog is empty). Appearance rules do not override this fallback.
