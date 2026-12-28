@@ -23,14 +23,14 @@ DeepSeek Harness（DSH）的侧边栏里每个会话行看起来都一样，不�
 
 ## 安装
 
-需要 DeepSeek Harness `>=0.3.0-rc.3 <0.4.0-0`、Node.js `^24.22.3 || >=26.13.1`。
+需要 DeepSeek Harness `>=0.3.0-rc.3 <0.5.0-0`、Node.js `^24.22.3 || >=26.13.1`。
 
 ```sh
 # 先卸载上游原包
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # 固定 GitHub tag 安装（仓库已提交 lib/，无需构建）
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.4
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.5
 ```
 
 重启 DSH 并刷新 Web 页面。规则保存在当前浏览器的 `localStorage`；不访问网络，除安装它的 DSH profile 外不写任何文件。
