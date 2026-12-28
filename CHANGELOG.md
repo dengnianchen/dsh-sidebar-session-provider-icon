@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.6 — 2026-12-28
+
+- Move the appearance editor from the global Settings navigation to this bundle's **Settings** tab in the **Plugins** panel (`plugins.bundle.settings`), removing the `settings.section` registration.
+- Narrow `engines.dsh` to `>=0.4.0-rc.1 <0.5.0-0` for the Plugins-panel slot.
+
 ## 0.1.0-alpha.5 — 2026-12-28
 
 - Support DSH 0.4.x: widen `engines.dsh` to `>=0.3.0-rc.3 <0.5.0-0` and update the peer/dev toolchain to `0.4.0-rc.1` (Cordis 4.3).

@@ -1,6 +1,6 @@
 {
   "name": "@dyapple/dsh-sidebar-session-provider-icon",
-  "version": "0.1.0-alpha.5",
+  "version": "0.1.0-alpha.6",
   "description": "DeepSeek Harness plugin (fork): show a provider + model icon in the sidebar for every session, with user-configurable icon and color overrides per provider/model",
   "license": "MIT",
   "author": "Nianchen Deng (fork of prgrmrwy/dsh-sidebar-session-provider-icon)",
@@ -79,7 +79,7 @@
   },
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": ">=0.3.0-rc.3 <0.5.0-0"
+    "dsh": ">=0.4.0-rc.1 <0.5.0-0"
   },
   "dependencies": {
     "zod": "4.6.6"
