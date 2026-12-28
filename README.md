@@ -19,16 +19,18 @@ In the DeepSeek Harness (DSH) sidebar every session row looks alike, so you cann
 - **Follows the composer live.** The open session tracks the input-box selection immediately; other rows keep their next selection, and cold history falls back to the last real request.
 - **Gateway-aware composite.** Aggregator routes show the route logo with the model vendor in the corner, and gateways such as Magpie can add the transit platform as a third layer — all inside the original 14×14 footprint.
 
+> Since DSH 0.4 the settings page lives in the Plugins panel: open **Plugins → @dyapple/dsh-sidebar-session-provider-icon → Settings**.
+
 ## Install
 
-DeepSeek Harness `>=0.3.0-rc.3 <0.5.0-0`, Node.js `^24.22.3 || >=26.13.1`.
+DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0`, Node.js `^24.22.3 || >=26.13.1`.
 
 ```sh
 # remove the upstream package first
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # pinned GitHub tag (lib/ is committed, no build step needed)
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.5
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.6
 ```
 
 Restart DSH and refresh the Web page. Rules are stored in the browser's `localStorage`; no network access is needed and nothing is written outside the DSH profile.
@@ -73,7 +75,7 @@ The badge content is derived only from `(provider, model)`; `index.ts` rebuilds 
 
 ## Custom icons and colors
 
-Open **Settings → 会话图标 / Session icons**. Each custom rule has:
+Open **Plugins → @dyapple/dsh-sidebar-session-provider-icon → Settings**. Each custom rule has:
 
 | Field | Meaning |
 |---|---|

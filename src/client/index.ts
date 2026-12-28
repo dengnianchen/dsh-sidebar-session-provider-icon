@@ -16,6 +16,7 @@
  * @module dsh-sidebar-session-provider-icon/client
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import * as React from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
 // Type-only: ctx.sessions Context merge (0.1.2: dsh-api-session-controller).
@@ -37,13 +38,31 @@ import {
   type AppearanceConfig,
   type AppearanceRule,
 } from './appearance.js'
-import { SettingsPage, NS, en, zh } from './settings.js'
+import { SettingsPage, NS, en, zh, type SettingsPageProps } from './settings.js'
 import { aliasesFromCatalog, isCatalogRoute, type CatalogProviderGroup } from './catalog.js'
 
 export const inject = ['sessions', 'modelDirectories', 'slots', 'locale']
 
-/** Settings section order inside Settings → Plugins. */
+/** Order of this bundle's settings block on its Plugins detail page. */
 const SETTINGS_ORDER = 70
+
+const PACKAGE_NAME = '@dyapple/dsh-sidebar-session-provider-icon'
+
+interface PluginSettingsSubject {
+  readonly kind?: string
+  readonly pkg?: { readonly name?: string }
+}
+
+interface PluginSettingsEntryProps extends SettingsPageProps {
+  readonly subject?: PluginSettingsSubject
+}
+
+/** Render the appearance editor only on this bundle's Plugins detail page. */
+function PluginSettingsEntry(props: PluginSettingsEntryProps): React.ReactElement | null {
+  if (props.subject?.kind !== 'bundle' || props.subject.pkg?.name !== PACKAGE_NAME) return null
+  const { subject: _subject, ...pageProps } = props
+  return React.createElement(SettingsPage, pageProps)
+}
 
 /** Debounce a reconcile through requestAnimationFrame (coalesce bursts). */
 function scheduleReconcile(fn: () => void): () => void {
@@ -227,12 +246,11 @@ export function apply(ctx: ClientContext): void {
     reconcile()
   }), 'sidebar-provider-icon: appearance sync')
 
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section',
+  ctx.slots.inject('plugins.bundle.settings', () => ctx.slots.register({
+    name: 'plugins.bundle.settings',
     id: 'sidebar-session-provider-icon',
     order: SETTINGS_ORDER,
     locale: NS,
-    label: () => t('nav'),
     inject: () => ({ catalog: () => loadCatalogGroups(ctx) }),
-  }, SettingsPage))
+  }, PluginSettingsEntry))
 }

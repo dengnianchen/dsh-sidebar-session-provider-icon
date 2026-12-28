@@ -21,16 +21,18 @@ DeepSeek Harness（DSH）的侧边栏里每个会话行看起来都一样，不�
 - **实时跟随输入框。** 当前打开的会话立即跟随输入框的选择；其他会话行使用下一次请求的选择，冷历史回退到最近一次真实请求。
 - **识别网关的复合徽标。** 聚合 route 显示 route logo 加模型厂商角标；Magpie 等网关还能多显示一层中转平台，全部保持原来 14×14 的占位。
 
+> DSH 0.4 起设置页迁移到插件面板：打开「插件 → @dyapple/dsh-sidebar-session-provider-icon → 设置」。
+
 ## 安装
 
-需要 DeepSeek Harness `>=0.3.0-rc.3 <0.5.0-0`、Node.js `^24.22.3 || >=26.13.1`。
+需要 DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0`、Node.js `^24.22.3 || >=26.13.1`。
 
 ```sh
 # 先卸载上游原包
 dsh plugin --profile web remove dsh-sidebar-session-provider-icon
 
 # 固定 GitHub tag 安装（仓库已提交 lib/，无需构建）
-dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.5
+dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-icon#v0.1.0-alpha.6
 ```
 
 重启 DSH 并刷新 Web 页面。规则保存在当前浏览器的 `localStorage`；不访问网络，除安装它的 DSH profile 外不写任何文件。
@@ -75,7 +77,7 @@ dsh plugin --profile web add github:dengnianchen/dsh-sidebar-session-provider-ic
 
 ## 自定义图标与颜色
 
-打开 **设置 → 会话图标**。每条自定义规则包含：
+打开 **插件 → @dyapple/dsh-sidebar-session-provider-icon → 设置**。每条自定义规则包含：
 
 | 字段 | 含义 |
 |---|---|
